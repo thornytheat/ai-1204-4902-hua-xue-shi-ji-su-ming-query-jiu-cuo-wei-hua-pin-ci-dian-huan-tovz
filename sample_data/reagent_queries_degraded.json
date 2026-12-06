@@ -1,0 +1,58 @@
+[
+  {
+    "query_id": "Q-DEG-001",
+    "query_text": "（６７－６４－１） H₂SO₄ 98% ＡＲ级 500mL",
+    "requester": "legacy-lims-import",
+    "note": "全角CAS号与下标化学式混排",
+    "candidate_logits": [2.2, 1.1, -0.3]
+  },
+  {
+    "query_id": "Q-DEG-002",
+    "query_text": "无水乙纯 乙纯 99.9% 极端打分测试",
+    "requester": "ocr-scanner",
+    "note": "错别字纠错、重复词防循环与极端Logits数值稳定",
+    "candidate_logits": [480.0, 478.5, -520.0]
+  },
+  {
+    "query_id": "Q-DEG-003",
+    "query_text": "α-溴代苯丙酮 98% 25g",
+    "requester": "external-order",
+    "note": "希腊字母前缀且在v2词典升级为第一类易制毒禁搜拦截",
+    "candidate_logits": [3.2, 0.3, -1.1]
+  },
+  {
+    "query_id": "Q-DEG-004",
+    "query_text": "灰锰氧 7722-64-7 100g",
+    "requester": "procurement-09",
+    "note": "俗名映射+多规则冲突显式优先级裁决",
+    "candidate_logits": [3.6, 0.1, -1.4]
+  },
+  {
+    "query_id": "Q-DEG-005",
+    "query_text": "山奈 KCN 优级纯 50g",
+    "requester": "blocked-test",
+    "note": "剧毒化学品多规则碰撞硬拦截",
+    "candidate_logits": [3.9, 0.2, -2.0]
+  },
+  {
+    "query_id": "Q-DEG-006",
+    "query_text": "哥罗仿 CHCl₃ 99.5% 色谱纯",
+    "requester": "solvent-desk",
+    "note": "v2新增俗名与规则升级验证",
+    "candidate_logits": [2.8, 0.4, -0.8]
+  },
+  {
+    "query_id": "Q-DEG-007",
+    "query_text": "咔唑酮醚999X 未知神秘试剂 99.9%",
+    "requester": "fuzzy-query",
+    "note": "分布外未知化学别名高置信拒识",
+    "candidate_logits": [0.35, 0.31, 0.29]
+  },
+  {
+    "query_id": "Q-DEG-008",
+    "query_text": "N,N-dime\u0301thylformamide (68-12-2) 500μmol/L",
+    "requester": "unicode-combining",
+    "note": "组合音调字符与微摩尔符号精确字符偏移保留",
+    "candidate_logits": [2.9, 0.4, -1.2]
+  }
+]

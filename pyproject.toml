@@ -1,0 +1,15 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lab-cas-query"
+version = "1.0.0"
+description = "化学试剂俗名查询纠错、标准 CAS 归一化与危化品管控词典换版服务"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

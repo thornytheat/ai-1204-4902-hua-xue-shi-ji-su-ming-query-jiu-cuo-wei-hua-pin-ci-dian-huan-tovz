@@ -1,0 +1,38 @@
+[
+  {
+    "query_id": "Q-NORM-001",
+    "query_text": "无水乙醇 AR 99.5% 500mL",
+    "requester": "chem-lab-01",
+    "candidate_logits": [2.4, 0.8, -0.5]
+  },
+  {
+    "query_id": "Q-NORM-002",
+    "query_text": "乙腈 HPLC 色谱纯 4L",
+    "requester": "lcms-team",
+    "candidate_logits": [3.1, 0.4, -1.2]
+  },
+  {
+    "query_id": "Q-NORM-003",
+    "query_text": "烧碱 GR 优级纯 0.1mol/L 500mL",
+    "requester": "titration-lab",
+    "candidate_logits": [2.8, 0.6, -0.9]
+  },
+  {
+    "query_id": "Q-NORM-004",
+    "query_text": "DMF 68-12-2 无水 99.8%",
+    "requester": "organic-synth-02",
+    "candidate_logits": [3.5, 0.2, -1.5]
+  },
+  {
+    "query_id": "Q-NORM-005",
+    "query_text": "β-巯基乙醇 99% 100mL",
+    "requester": "bio-protein-03",
+    "candidate_logits": [2.9, 0.5, -1.0]
+  },
+  {
+    "query_id": "Q-NORM-006",
+    "query_text": "阿西通 67-64-1 分析纯 500mL",
+    "requester": "cleaning-bench",
+    "candidate_logits": [2.7, 0.9, -0.4]
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "policy_version": "2026.06-r1",
+  "temperature": 1.65,
+  "ood_energy_threshold": -1.45,
+  "ood_similarity_floor": 0.28,
+  "beam_width": 4,
+  "beam_length_alpha": 0.72,
+  "no_repeat_ngram_size": 2,
+  "max_rewrite_clauses": 6,
+  "cache_max_entries": 256,
+  "purity_default_confidence_floor": 0.45,
+  "rule_action_ranks": {
+    "BLOCK_BAN": 500,
+    "BLOCK_PRECURSOR": 400,
+    "RESTRICT_LICENSE": 300,
+    "REVIEW_HOLD": 200,
+    "ALLOW": 100
+  },
+  "grade_synonyms": {
+    "AR": ["分析纯", "AR级", "A.R.", "Analytical Reagent"],
+    "GR": ["优级纯", "保证试剂", "GR级", "G.R.", "Guaranteed Reagent"],
+    "HPLC": ["色谱纯", "液相色谱纯", "HPLC级", "Chromatographic Grade"],
+    "CP": ["化学纯", "CP级", "C.P.", "Chemically Pure"],
+    "ACS": ["ACS级", "美国化学会级", "ACS Reagent"],
+    "ANHYDROUS": ["无水", "超干", "Anhydrous", "Extra Dry"]
+  }
+}

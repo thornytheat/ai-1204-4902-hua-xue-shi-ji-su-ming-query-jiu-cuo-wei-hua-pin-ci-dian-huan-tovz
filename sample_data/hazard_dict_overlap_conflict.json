@@ -1,0 +1,21 @@
+{
+  "version": "v2026.1-hotfix-overlap",
+  "scope": "CN-LAB-HAZARD",
+  "effective_from": "2026-03-01T00:00:00Z",
+  "effective_until": "2026-09-01T00:00:00Z",
+  "published_by": "emergency-ops",
+  "notes": "故意与 v2025.1 与 v2026.2 生效时间窗重叠的冲突测试词典",
+  "compounds": [
+    {
+      "cas": "67-64-1",
+      "canonical_name": "丙酮",
+      "iupac_name": "propan-2-one",
+      "formula": "C3H6O",
+      "aliases": ["阿西通", "Acetone"],
+      "hazard_class": "PRECURSOR_CLASS_3",
+      "control_rules": [
+        {"rule_id": "R-PRE3-CONFLICT", "action": "BLOCK_PRECURSOR", "priority": 88, "category": "EMERGENCY_PATCH", "reason": "临时冲突补丁规则"}
+      ]
+    }
+  ]
+}

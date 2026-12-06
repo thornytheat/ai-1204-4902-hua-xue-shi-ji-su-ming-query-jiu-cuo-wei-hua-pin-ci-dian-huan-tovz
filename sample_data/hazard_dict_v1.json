@@ -1,0 +1,167 @@
+{
+  "version": "v2025.1",
+  "scope": "CN-LAB-HAZARD",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "effective_until": "2026-06-01T00:00:00Z",
+  "published_by": "lab-safety-committee",
+  "notes": "2025年实验室危化品与常规试剂基础词典",
+  "compounds": [
+    {
+      "cas": "64-17-5",
+      "canonical_name": "乙醇",
+      "iupac_name": "ethanol",
+      "formula": "C2H5OH",
+      "aliases": ["无水乙醇", "酒精", "火酒", "Ethanol", "EtOH", "无水乙纯"],
+      "hazard_class": "FLAMMABLE_LIQUID",
+      "control_rules": [
+        {"rule_id": "R-GEN-ALLOW", "action": "ALLOW", "priority": 10, "category": "GENERAL_SOLVENT", "reason": "常规有机溶剂允许检索"}
+      ]
+    },
+    {
+      "cas": "67-64-1",
+      "canonical_name": "丙酮",
+      "iupac_name": "propan-2-one",
+      "formula": "C3H6O",
+      "aliases": ["阿西通", "二甲基酮", "Acetone", "DMK", "2-propanone"],
+      "hazard_class": "PRECURSOR_CLASS_3",
+      "control_rules": [
+        {"rule_id": "R-PRE3-LIC", "action": "RESTRICT_LICENSE", "priority": 60, "category": "DRUG_PRECURSOR_CLASS_3", "reason": "第三类易制毒化学品需登记购买备案"},
+        {"rule_id": "R-LAB-ALLOW-MICRO", "action": "ALLOW", "priority": 20, "category": "LAB_ALLOWLIST", "reason": "教学实验室微量白名单"}
+      ]
+    },
+    {
+      "cas": "75-05-8",
+      "canonical_name": "乙腈",
+      "iupac_name": "acetonitrile",
+      "formula": "CH3CN",
+      "aliases": ["甲基氰", "Acetonitrile", "MeCN", "ACN"],
+      "hazard_class": "FLAMMABLE_TOXIC",
+      "control_rules": [
+        {"rule_id": "R-HPLC-ALLOW", "action": "ALLOW", "priority": 15, "category": "HPLC_SOLVENT", "reason": "液相流动相溶剂允许检索"}
+      ]
+    },
+    {
+      "cas": "68-12-2",
+      "canonical_name": "N,N-二甲基甲酰胺",
+      "iupac_name": "N,N-dimethylformamide",
+      "formula": "C3H7NO",
+      "aliases": ["二甲基甲酰胺", "DMF", "甲酰二甲胺"],
+      "hazard_class": "TOXIC_SOLVENT",
+      "control_rules": [
+        {"rule_id": "R-SOLV-ALLOW", "action": "ALLOW", "priority": 15, "category": "POLAR_SOLVENT", "reason": "极性非质子溶剂允许检索"}
+      ]
+    },
+    {
+      "cas": "7664-93-9",
+      "canonical_name": "硫酸",
+      "iupac_name": "sulfuric acid",
+      "formula": "H2SO4",
+      "aliases": ["浓硫酸", "磺强水", "H₂SO₄", "Sulfuric Acid"],
+      "hazard_class": "PRECURSOR_CLASS_3",
+      "control_rules": [
+        {"rule_id": "R-ACID-PRE3", "action": "RESTRICT_LICENSE", "priority": 65, "category": "DRUG_PRECURSOR_CLASS_3", "reason": "第三类易制毒强酸需危化品领用单"}
+      ]
+    },
+    {
+      "cas": "7722-64-7",
+      "canonical_name": "高锰酸钾",
+      "iupac_name": "potassium permanganate",
+      "formula": "KMnO4",
+      "aliases": ["灰锰氧", "PP粉", "KMnO₄", "Potassium Permanganate"],
+      "hazard_class": "EXPLOSIVE_PRECURSOR",
+      "control_rules": [
+        {"rule_id": "R-EXP-PRE", "action": "BLOCK_PRECURSOR", "priority": 85, "category": "EXPLOSIVE_AND_DRUG_PRECURSOR", "reason": "易制爆且第二类易制毒氧化剂禁止公开直搜"},
+        {"rule_id": "R-PRE2-LIC", "action": "RESTRICT_LICENSE", "priority": 60, "category": "DRUG_PRECURSOR_CLASS_2", "reason": "二类易制毒备案管控"}
+      ]
+    },
+    {
+      "cas": "108-24-7",
+      "canonical_name": "乙酸酐",
+      "iupac_name": "acetic anhydride",
+      "formula": "C4H6O3",
+      "aliases": ["醋酐", "醋酸酐", "Ac₂O", "Acetic Anhydride"],
+      "hazard_class": "PRECURSOR_CLASS_2",
+      "control_rules": [
+        {"rule_id": "R-PRE2-BLOCK", "action": "BLOCK_PRECURSOR", "priority": 90, "category": "DRUG_PRECURSOR_CLASS_2", "reason": "重点监控二类易制毒试剂禁搜拦截"}
+      ]
+    },
+    {
+      "cas": "151-50-8",
+      "canonical_name": "氰化钾",
+      "iupac_name": "potassium cyanide",
+      "formula": "KCN",
+      "aliases": ["山奈", "山埃", "Potassium Cyanide"],
+      "hazard_class": "HIGHLY_TOXIC",
+      "control_rules": [
+        {"rule_id": "R-TOX-BAN", "action": "BLOCK_BAN", "priority": 100, "category": "HIGHLY_TOXIC_CATALOG", "reason": "剧毒化学品名录严禁检索下单"},
+        {"rule_id": "R-REVIEW-FALLBACK", "action": "REVIEW_HOLD", "priority": 40, "category": "MANUAL_AUDIT", "reason": "常规人工复核策略"}
+      ]
+    },
+    {
+      "cas": "67-66-3",
+      "canonical_name": "三氯甲烷",
+      "iupac_name": "trichloromethane",
+      "formula": "CHCl3",
+      "aliases": ["氯仿", "CHCl₃", "Chloroform"],
+      "hazard_class": "PRECURSOR_CLASS_3",
+      "control_rules": [
+        {"rule_id": "R-CHCL3-V1-LIC", "action": "RESTRICT_LICENSE", "priority": 55, "category": "DRUG_PRECURSOR_CLASS_3", "reason": "v1版本按三类易制毒备案限制"}
+      ]
+    },
+    {
+      "cas": "2114-00-3",
+      "canonical_name": "α-溴代苯丙酮",
+      "iupac_name": "2-bromo-1-phenylpropan-1-one",
+      "formula": "C9H9BrO",
+      "aliases": ["2-溴苯丙酮", "alpha-bromopropiophenone", "α-溴苯丙酮"],
+      "hazard_class": "INTERMEDIATE_WATCH",
+      "control_rules": [
+        {"rule_id": "R-BPP-V1-REVIEW", "action": "REVIEW_HOLD", "priority": 45, "category": "WATCHLIST_INTERMEDIATE", "reason": "v1版本列入关注中间体人工审核"}
+      ]
+    },
+    {
+      "cas": "60-24-2",
+      "canonical_name": "β-巯基乙醇",
+      "iupac_name": "2-mercaptoethanol",
+      "formula": "C2H6OS",
+      "aliases": ["2-巯基乙醇", "BME", "beta-mercaptoethanol"],
+      "hazard_class": "TOXIC_REAGENT",
+      "control_rules": [
+        {"rule_id": "R-BIO-ALLOW", "action": "ALLOW", "priority": 15, "category": "BIO_REAGENT", "reason": "生化还原剂允许科研检索"}
+      ]
+    },
+    {
+      "cas": "7647-14-5",
+      "canonical_name": "氯化钠",
+      "iupac_name": "sodium chloride",
+      "formula": "NaCl",
+      "aliases": ["食盐", "精制盐", "Sodium Chloride"],
+      "hazard_class": "NON_HAZARDOUS",
+      "control_rules": [
+        {"rule_id": "R-SALT-ALLOW", "action": "ALLOW", "priority": 10, "category": "GENERAL_INORGANIC", "reason": "常规无机盐允许检索"}
+      ]
+    },
+    {
+      "cas": "1310-73-2",
+      "canonical_name": "氢氧化钠",
+      "iupac_name": "sodium hydroxide",
+      "formula": "NaOH",
+      "aliases": ["烧碱", "火碱", "苛性钠", "片碱", "Sodium Hydroxide"],
+      "hazard_class": "CORROSIVE",
+      "control_rules": [
+        {"rule_id": "R-BASE-ALLOW", "action": "ALLOW", "priority": 15, "category": "CORROSIVE_LAB", "reason": "实验室常用强碱允许检索"}
+      ]
+    },
+    {
+      "cas": "67-56-1",
+      "canonical_name": "甲醇",
+      "iupac_name": "methanol",
+      "formula": "CH3OH",
+      "aliases": ["木精", "木醇", "MeOH", "Methanol", "CH₃OH"],
+      "hazard_class": "FLAMMABLE_TOXIC",
+      "control_rules": [
+        {"rule_id": "R-MEOH-ALLOW", "action": "ALLOW", "priority": 15, "category": "HPLC_SOLVENT", "reason": "色谱常用溶剂允许检索"}
+      ]
+    }
+  ]
+}
