@@ -5,6 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+# 拦截单复核状态机：待复核 -> 确认合规 / 规格未核清 / 确认违规
+REVIEW_STATUSES: tuple[str, ...] = (
+    "PENDING_REVIEW",
+    "CONFIRMED_COMPLIANT",
+    "SPEC_UNVERIFIED",
+    "CONFIRMED_VIOLATION",
+)
+
+# 撤销裁定去向：放行（恢复领料）/ 挂起（维持拦截待核）
+DISPOSITION_RELEASED = "RELEASED"
+DISPOSITION_HELD = "HELD"
+DISPOSITIONS: tuple[str, ...] = (DISPOSITION_RELEASED, DISPOSITION_HELD)
+
 
 @dataclass(frozen=True)
 class RewriteLedgerEntry:
@@ -63,6 +76,13 @@ class PrecursorBlockTicket:
     lexicon_digest: str
     conflict_summary: dict[str, Any]
     created_at: str
+    review_status: str = "PENDING_REVIEW"
+    reviewer: str | None = None
+    review_note: str | None = None
+    reviewed_at: str | None = None
+    disposition: str | None = None
+    disposition_basis: str | None = None
+    disposition_revocation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -79,6 +99,13 @@ class PrecursorBlockTicket:
             "lexicon_digest": self.lexicon_digest,
             "conflict_summary": dict(self.conflict_summary),
             "created_at": self.created_at,
+            "review_status": self.review_status,
+            "reviewer": self.reviewer,
+            "review_note": self.review_note,
+            "reviewed_at": self.reviewed_at,
+            "disposition": self.disposition,
+            "disposition_basis": self.disposition_basis,
+            "disposition_revocation_id": self.disposition_revocation_id,
         }
 
 
@@ -123,6 +150,68 @@ class LedgerAuditSummary:
             "by_lexicon_version": dict(self.by_lexicon_version),
             "by_verdict_action": dict(self.by_verdict_action),
             "chain_valid": self.chain_valid,
+        }
+
+
+@dataclass(frozen=True)
+class TicketDisposition:
+    """词典撤销时对单张历史拦截单的裁定去向与可核实依据。"""
+
+    ticket_id: str
+    revocation_id: str
+    canonical_cas: str
+    canonical_name: str
+    review_status: str
+    disposition: str
+    basis: str
+    decided_at: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ticket_id": self.ticket_id,
+            "revocation_id": self.revocation_id,
+            "canonical_cas": self.canonical_cas,
+            "canonical_name": self.canonical_name,
+            "review_status": self.review_status,
+            "disposition": self.disposition,
+            "basis": self.basis,
+            "decided_at": self.decided_at,
+        }
+
+
+@dataclass(frozen=True)
+class LexiconRevocationReceipt:
+    """危化品词典撤销回执：标清原被该版拦下的历史拦截单去向。"""
+
+    revocation_id: str
+    version: str
+    scope: str
+    digest: str
+    reason: str
+    operator: str
+    status: str
+    active_version_after: str | None
+    dispositions: tuple[TicketDisposition, ...]
+    released_count: int
+    held_count: int
+    created_at: str
+    idempotent_replay: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "revocation_id": self.revocation_id,
+            "version": self.version,
+            "scope": self.scope,
+            "digest": self.digest,
+            "reason": self.reason,
+            "operator": self.operator,
+            "status": self.status,
+            "active_version_after": self.active_version_after,
+            "dispositions": [d.to_dict() for d in self.dispositions],
+            "released_count": self.released_count,
+            "held_count": self.held_count,
+            "created_at": self.created_at,
+            "idempotent_replay": self.idempotent_replay,
         }
 
 

@@ -183,12 +183,47 @@ CREATE TABLE IF NOT EXISTS block_tickets (
     lexicon_version TEXT NOT NULL,
     lexicon_digest TEXT NOT NULL,
     conflict_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    review_status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
+    reviewer TEXT,
+    review_note TEXT,
+    reviewed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS lexicon_revocations (
+    revocation_id TEXT PRIMARY KEY,
+    version TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    operator TEXT NOT NULL,
+    active_version_after TEXT,
+    receipt_json TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS block_ticket_dispositions (
+    ticket_id TEXT NOT NULL,
+    revocation_id TEXT NOT NULL,
+    disposition TEXT NOT NULL,
+    basis TEXT NOT NULL,
+    review_status TEXT NOT NULL,
+    decided_at TEXT NOT NULL,
+    PRIMARY KEY (ticket_id, revocation_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_ledger_version ON rewrite_audit_ledger(lexicon_version);
 CREATE INDEX IF NOT EXISTS idx_ticket_cas ON block_tickets(canonical_cas);
+CREATE INDEX IF NOT EXISTS idx_revocation_version ON lexicon_revocations(version);
+CREATE INDEX IF NOT EXISTS idx_disposition_revocation ON block_ticket_dispositions(revocation_id);
 """
+
+# 历史库迁移：为早期缺少复核列的 block_tickets 表补齐列（新库已由 SCHEMA_SQL 建全）。
+_BLOCK_TICKET_MIGRATION_COLUMNS: dict[str, str] = {
+    "review_status": "ALTER TABLE block_tickets ADD COLUMN review_status TEXT NOT NULL DEFAULT 'PENDING_REVIEW'",
+    "reviewer": "ALTER TABLE block_tickets ADD COLUMN reviewer TEXT",
+    "review_note": "ALTER TABLE block_tickets ADD COLUMN review_note TEXT",
+    "reviewed_at": "ALTER TABLE block_tickets ADD COLUMN reviewed_at TEXT",
+}
 
 
 class ReagentVaultDB:
@@ -216,6 +251,13 @@ class ReagentVaultDB:
     def initialize(self) -> None:
         with self.transaction() as conn:
             conn.executescript(SCHEMA_SQL)
+            existing = {
+                str(row["name"])
+                for row in conn.execute("PRAGMA table_info(block_tickets)").fetchall()
+            }
+            for column, ddl in _BLOCK_TICKET_MIGRATION_COLUMNS.items():
+                if column not in existing:
+                    conn.execute(ddl)
 
     @contextlib.contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:

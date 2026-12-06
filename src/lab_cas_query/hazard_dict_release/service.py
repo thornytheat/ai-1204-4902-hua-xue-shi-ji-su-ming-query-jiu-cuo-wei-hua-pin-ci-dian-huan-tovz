@@ -38,6 +38,16 @@ class HazardDictReleaseService:
     ) -> ReleasePublishOutcome:
         """校验半开生效时间窗无冲突后落盘发布词典，可选立即激活。"""
         release = build_release_from_payload(payload, status="PUBLISHED")
+        existing_same = self._repo.get_release(release.version)
+        if existing_same is not None and existing_same.status == "REVOKED":
+            return ReleasePublishOutcome(
+                accepted=False,
+                version=release.version,
+                digest=release.digest,
+                status="REJECTED_VERSION_REVOKED",
+                conflicts=(),
+                message=f"Rejected {release.version}: version was revoked and must not be re-enabled",
+            )
         existing = self._repo.list_releases(scope=release.scope)
         conflicts = detect_window_overlaps(
             candidate_version=release.version,
@@ -81,10 +91,16 @@ class HazardDictReleaseService:
         return self.publish_release(payload, activate=activate, switch_reason=switch_reason)
 
     def activate_version(self, version: str, reason: str = "manual_switch") -> VersionSwitchReceipt:
-        """将已发布版本切换为当前作用域激活词典，记录上一版本以支持一键回切。"""
+        """将已发布版本切换为当前作用域激活词典，记录上一版本以支持一键回切。
+
+        已撤销（REVOKED）版本禁止重新启用；目标版本缺失或已撤销时在写入任何
+        指针前抛出异常，当前生效版本保持不变（切版失败保留上一版）。
+        """
         target = self._repo.get_release(version)
         if target is None:
             raise KeyError(f"Lexicon version not found: {version}")
+        if target.status == "REVOKED":
+            raise ValueError(f"Lexicon version {version} is REVOKED and cannot be re-activated")
         pointer = self._repo.get_active_pointer(target.scope)
         previous = pointer["active_version"] if pointer and pointer["active_version"] != version else (
             pointer["previous_version"] if pointer else None
@@ -100,12 +116,23 @@ class HazardDictReleaseService:
         )
 
     def rollback_version(self, scope: str | None = None, reason: str = "operator_rollback") -> VersionSwitchReceipt:
-        """将当前生效词典原子回切到上一激活版本。"""
+        """将当前生效词典原子回切到上一激活版本。
+
+        上一版本若已被撤销（已知错版）则拒绝回切并保持当前版本不变，
+        确保连续回退不会切回已知错版。
+        """
         target_scope = scope or self.default_scope
         pointer = self._repo.get_active_pointer(target_scope)
         if pointer is None or not pointer.get("previous_version"):
             raise ValueError(f"No previous lexicon version recorded for rollback in scope {target_scope}")
         prev_version = str(pointer["previous_version"])
+        prev_release = self._repo.get_release(prev_version)
+        if prev_release is None:
+            raise ValueError(f"Rollback target {prev_version} missing in scope {target_scope}")
+        if prev_release.status == "REVOKED":
+            raise ValueError(
+                f"Rollback target {prev_version} is REVOKED (known-bad); keeping {pointer['active_version']} active"
+            )
         return self.activate_version(prev_version, reason=reason)
 
     def get_active_release(self, scope: str | None = None) -> LexiconRelease:

@@ -22,6 +22,7 @@
 | 易制毒管控与 OOD 拒识 (`restricted_term_blocker`) | 执行多规则显式优先级裁决输出冲突报告，并基于温度缩放与自由能拒识 OOD 别名 | `POST /api/blocker/evaluate` | `src/lab_cas_query/restricted_term_blocker/precursor_rule_arbiter.py` `src/lab_cas_query/restricted_term_blocker/contracts.py` `src/lab_cas_query/restricted_term_blocker/service.py` | `tests/test_restricted_term_blocker.py` |
 | 束搜索表达式改写 (`formula_query_builder`) | 构造防重复循环的归一化 CAS 布尔检索表达式并随词典指纹变更自动失效旧缓存 | `POST /api/query/rewrite` | `src/lab_cas_query/formula_query_builder/beam_rewrite_engine.py` `src/lab_cas_query/formula_query_builder/contracts.py` `src/lab_cas_query/formula_query_builder/service.py` | `tests/test_formula_query_builder.py` |
 | 改写与拦截审计台账 (`chemical_rewrite_ledger`) | 在 SQLite WAL 持久化哈希链改写台账与易制毒禁搜拦截单，支持校验与原子导出 | `GET /api/audit/summary` | `src/lab_cas_query/chemical_rewrite_ledger/audit_ledger_store.py` `src/lab_cas_query/chemical_rewrite_ledger/contracts.py` `src/lab_cas_query/chemical_rewrite_ledger/service.py` | `tests/test_chemical_rewrite_ledger.py` |
+| 词典撤销与拦截单去向裁定 (`chemical_rewrite_ledger`) | 撤销误列词典并按可核实拦截依据与复核状态逐单裁定历史拦截单放行/挂起，撤销单号幂等写入变更流水 | `POST /api/lexicon/revoke` `POST /api/audit/tickets/review` `GET /api/lexicon/revocations` | `src/lab_cas_query/chemical_rewrite_ledger/lexicon_revocation_store.py` `src/lab_cas_query/chemical_rewrite_ledger/revocation_adjudicator.py` | `tests/test_lexicon_revocation.py` |
 
 ## 3. 边界条件与可靠性设计
 

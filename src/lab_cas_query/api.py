@@ -29,6 +29,8 @@ ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/lexicon/publish", "summary": "M3 危化品词典换版发布与半开时间窗冲突校验"},
     {"method": "POST", "path": "/api/lexicon/activate", "summary": "M3 切换当前激活词典版本"},
     {"method": "POST", "path": "/api/lexicon/rollback", "summary": "M3 原子回切至上一激活词典版本"},
+    {"method": "POST", "path": "/api/lexicon/revoke", "summary": "M3/M7 撤销误列词典并回执历史拦截单逐单去向"},
+    {"method": "GET", "path": "/api/lexicon/revocations", "summary": "M7 查询词典撤销变更流水"},
     {"method": "GET", "path": "/api/lexicon/active", "summary": "M3 查询当前激活词典元数据与摘要"},
     {"method": "GET", "path": "/api/lexicon/releases", "summary": "M3 列出全部已发布词典版本"},
     {"method": "POST", "path": "/api/purity/bind", "summary": "M4 纯度/规格/浓度槽位绑定与稳定 LogSumExp 融合"},
@@ -36,6 +38,7 @@ ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/query/rewrite", "summary": "M1-M7 全链路 CAS 检索表达式改写与拦截台账落盘"},
     {"method": "GET", "path": "/api/audit/summary", "summary": "M7 改写台账汇总与哈希链完整性核验"},
     {"method": "GET", "path": "/api/audit/tickets", "summary": "M7 查询易制毒/剧毒/OOD 禁搜拦截单"},
+    {"method": "POST", "path": "/api/audit/tickets/review", "summary": "M7 登记拦截单复核状态（放行/挂起裁定输入）"},
 )
 
 
@@ -204,6 +207,26 @@ class LabCasQueryApplication:
                 receipt = self.releases.rollback_version(scope=scope, reason=reason)
                 return 200, receipt.to_dict()
 
+            if verb == "POST" and route == "/api/lexicon/revoke":
+                version = str(body.get("version", "")).strip()
+                revocation_id = str(body.get("revocation_id", "")).strip()
+                reason = str(body.get("reason", "mislisted_compliant_reagent"))
+                operator = str(body.get("operator", "lab-safety-committee"))
+                replacement = body.get("replacement_version")
+                receipt = self.ledger.revoke_lexicon(
+                    version=version,
+                    revocation_id=revocation_id,
+                    reason=reason,
+                    operator=operator,
+                    replacement_version=str(replacement).strip() if replacement else None,
+                )
+                return 200, receipt.to_dict()
+
+            if verb == "GET" and route == "/api/lexicon/revocations":
+                ver = qs.get("version", [None])[0]
+                items = self.ledger.list_revocations(version=ver)
+                return 200, {"count": len(items), "revocations": [r.to_dict() for r in items]}
+
             if verb == "GET" and route == "/api/lexicon/active":
                 release = self.releases.get_active_release()
                 return 200, release.to_dict()
@@ -273,6 +296,19 @@ class LabCasQueryApplication:
                 ver = qs.get("version", [None])[0]
                 tickets = self.ledger.list_block_tickets(lexicon_version=ver)
                 return 200, {"count": len(tickets), "tickets": [t.to_dict() for t in tickets]}
+
+            if verb == "POST" and route == "/api/audit/tickets/review":
+                ticket_id = str(body.get("ticket_id", "")).strip()
+                review_status = str(body.get("review_status", "")).strip()
+                reviewer = str(body.get("reviewer", "qa-reviewer"))
+                review_note = str(body.get("review_note", ""))
+                ticket = self.ledger.review_block_ticket(
+                    ticket_id=ticket_id,
+                    review_status=review_status,
+                    reviewer=reviewer,
+                    review_note=review_note,
+                )
+                return 200, ticket.to_dict()
 
             return 404, {"error": "NOT_FOUND", "method": verb, "path": route}
         except KeyError as exc:

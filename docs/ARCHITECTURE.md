@@ -15,6 +15,7 @@
 | 易制毒管控与 OOD 拒识 (`restricted_term_blocker`) | 执行多规则显式优先级裁决输出冲突报告，并基于温度缩放与自由能拒识 OOD 别名 | `src/lab_cas_query/restricted_term_blocker/precursor_rule_arbiter.py` `src/lab_cas_query/restricted_term_blocker/contracts.py` `src/lab_cas_query/restricted_term_blocker/service.py` | `tests/test_restricted_term_blocker.py` |
 | 束搜索表达式改写 (`formula_query_builder`) | 构造防重复循环的归一化 CAS 布尔检索表达式并随词典指纹变更自动失效旧缓存 | `src/lab_cas_query/formula_query_builder/beam_rewrite_engine.py` `src/lab_cas_query/formula_query_builder/contracts.py` `src/lab_cas_query/formula_query_builder/service.py` | `tests/test_formula_query_builder.py` |
 | 改写与拦截审计台账 (`chemical_rewrite_ledger`) | 在 SQLite WAL 持久化哈希链改写台账与易制毒禁搜拦截单，支持校验与原子导出 | `src/lab_cas_query/chemical_rewrite_ledger/audit_ledger_store.py` `src/lab_cas_query/chemical_rewrite_ledger/contracts.py` `src/lab_cas_query/chemical_rewrite_ledger/service.py` | `tests/test_chemical_rewrite_ledger.py` |
+| 词典撤销与拦截单去向裁定 (`chemical_rewrite_ledger`) | 撤销误列词典并逐单裁定历史拦截单放行/挂起，回执落变更流水且撤销单号幂等 | `src/lab_cas_query/chemical_rewrite_ledger/lexicon_revocation_store.py` `src/lab_cas_query/chemical_rewrite_ledger/revocation_adjudicator.py` | `tests/test_lexicon_revocation.py` |
 
 ## 关键工程约束与不变量
 
@@ -28,3 +29,4 @@
 | INV-06 | 全角 CAS、化学上下标、希腊字母与组合音调符混排：构建逐字符 `(raw_start, raw_end)` 投影表并聚合组合变音簇，确保每个 Span 原文切片逐字吻合 | `src/lab_cas_query/chem_span_parser/span_tokenizer.py:64` | `tests/test_chem_span_parser.py::TestChemSpanParser::test_fullwidth_cas_and_subscript_exact_raw_offsets` |
 | INV-07 | 束搜索偏好极短残缺改写、陷入重复子句循环或输出 `O -> I-PURITY` 非法 BIO 序列：Wu 长度归一化 + n-gram 重复阻断束搜索 + Viterbi 硬转移掩码，保证零非法 BIO 转移 | `src/lab_cas_query/formula_query_builder/beam_rewrite_engine.py:180` | `tests/test_formula_query_builder.py::TestFormulaQueryBuilder::test_beam_search_blocks_repetition_and_avoids_short_truncation` |
 | INV-08 | 危化品词典换版或策略参数调整后仍静默复用旧改写缓存，或阶段图含环：阶段依赖图 DFS 环检测 + 绑定 `(lexicon_version, lexicon_digest, policy_digest)` 的缓存键并在摘要变更时自动清空陈旧项 | `src/lab_cas_query/formula_query_builder/beam_rewrite_engine.py:268` | `tests/test_formula_query_builder.py::TestFormulaQueryBuilder::test_lexicon_digest_change_invalidates_stale_rewrite_cache` |
+| INV-09 | 错版词典撤销后历史拦截单整批放行或全部挂起：按「现行词典可核实禁搜依据 + 拦截单复核状态」逐单裁定放行/挂起；已撤销版本禁止再激活/再发布/回切，切版失败保留上一版，撤销单号幂等不重复写入变更流水 | `src/lab_cas_query/chemical_rewrite_ledger/revocation_adjudicator.py:31` | `tests/test_lexicon_revocation.py::TestLexiconRevocation::test_consecutive_rollbacks_never_return_to_revoked_version` |

@@ -14,6 +14,7 @@ from lab_cas_query.hazard_dict_release.contracts import LexiconRelease
 from lab_cas_query.restricted_term_blocker.contracts import BlockDecision
 
 from .contracts import (
+    REVIEW_STATUSES,
     AuditExportManifest,
     ChainVerificationResult,
     LedgerAuditSummary,
@@ -224,6 +225,7 @@ class AuditLedgerStore:
         )
 
     def _row_to_ticket(self, row: Any) -> PrecursorBlockTicket:
+        keys = set(row.keys())
         return PrecursorBlockTicket(
             ticket_id=str(row["ticket_id"]),
             entry_id=str(row["entry_id"]),
@@ -238,6 +240,15 @@ class AuditLedgerStore:
             lexicon_digest=str(row["lexicon_digest"]),
             conflict_summary=json.loads(row["conflict_json"]),
             created_at=str(row["created_at"]),
+            review_status=str(row["review_status"]) if "review_status" in keys and row["review_status"] else "PENDING_REVIEW",
+            reviewer=str(row["reviewer"]) if "reviewer" in keys and row["reviewer"] else None,
+            review_note=str(row["review_note"]) if "review_note" in keys and row["review_note"] else None,
+            reviewed_at=str(row["reviewed_at"]) if "reviewed_at" in keys and row["reviewed_at"] else None,
+            disposition=str(row["d_disposition"]) if "d_disposition" in keys and row["d_disposition"] else None,
+            disposition_basis=str(row["d_basis"]) if "d_basis" in keys and row["d_basis"] else None,
+            disposition_revocation_id=(
+                str(row["d_revocation_id"]) if "d_revocation_id" in keys and row["d_revocation_id"] else None
+            ),
         )
 
     def list_entries(self, lexicon_version: str | None = None, limit: int = 200) -> list[RewriteLedgerEntry]:
@@ -254,19 +265,63 @@ class AuditLedgerStore:
                 ).fetchall()
             return [self._row_to_entry(r) for r in rows]
 
+    _TICKET_SELECT = (
+        "SELECT t.*, d.disposition AS d_disposition, d.basis AS d_basis, "
+        "d.revocation_id AS d_revocation_id "
+        "FROM block_tickets t "
+        "LEFT JOIN block_ticket_dispositions d ON d.ticket_id = t.ticket_id"
+    )
+
     def list_tickets(self, lexicon_version: str | None = None, limit: int = 200) -> list[PrecursorBlockTicket]:
         with self.db.connection() as conn:
             if lexicon_version:
                 rows = conn.execute(
-                    "SELECT * FROM block_tickets WHERE lexicon_version = ? ORDER BY rowid ASC LIMIT ?",
+                    f"{self._TICKET_SELECT} WHERE t.lexicon_version = ? ORDER BY t.rowid ASC LIMIT ?",
                     (lexicon_version, limit),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM block_tickets ORDER BY rowid ASC LIMIT ?",
+                    f"{self._TICKET_SELECT} ORDER BY t.rowid ASC LIMIT ?",
                     (limit,),
                 ).fetchall()
             return [self._row_to_ticket(r) for r in rows]
+
+    def get_ticket(self, ticket_id: str) -> PrecursorBlockTicket | None:
+        with self.db.connection() as conn:
+            row = conn.execute(
+                f"{self._TICKET_SELECT} WHERE t.ticket_id = ?",
+                (ticket_id,),
+            ).fetchone()
+            return self._row_to_ticket(row) if row is not None else None
+
+    def update_ticket_review(
+        self,
+        ticket_id: str,
+        review_status: str,
+        reviewer: str,
+        review_note: str = "",
+    ) -> PrecursorBlockTicket:
+        """登记拦截单复核状态（确认合规/规格未核清/确认违规），供撤销裁定采信。"""
+        status = str(review_status).strip().upper()
+        if status not in REVIEW_STATUSES:
+            raise ValueError(
+                f"Invalid review_status {review_status!r}; expected one of {', '.join(REVIEW_STATUSES)}"
+            )
+        reviewed_at = _utc_now()
+        with self.db.transaction() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE block_tickets
+                SET review_status = ?, reviewer = ?, review_note = ?, reviewed_at = ?
+                WHERE ticket_id = ?
+                """,
+                (status, str(reviewer).strip(), str(review_note).strip(), reviewed_at, ticket_id),
+            )
+            if cursor.rowcount == 0:
+                raise KeyError(f"Block ticket not found: {ticket_id}")
+        ticket = self.get_ticket(ticket_id)
+        assert ticket is not None
+        return ticket
 
     def verify_chain(self) -> ChainVerificationResult:
         """按落盘顺序逐条重算哈希链，识别任何篡改或断链记录。"""

@@ -194,11 +194,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     sub.add_parser("demo", help="执行标准查询与 v1->v2 词典换版传播演示")
     sub.add_parser("degraded", help="执行脏输入、极端 Logits、时间窗冲突与 OOD 拒识回归演示")
 
-    p_rel = sub.add_parser("release", help="发布、切换、回切或列出危化品词典版本")
+    p_rel = sub.add_parser("release", help="发布、切换、回切、撤销或列出危化品词典版本")
     p_rel.add_argument("--file", default=None, help="待发布的词典 JSON 文件路径")
     p_rel.add_argument("--activate", action="store_true", help="发布后立即激活该词典版本")
     p_rel.add_argument("--switch-to", default=None, help="切换至已发布的指定版本号")
     p_rel.add_argument("--rollback", action="store_true", help="原子回切至上一激活版本")
+    p_rel.add_argument("--revoke", default=None, help="撤销误列合规试剂的词典版本号")
+    p_rel.add_argument("--revocation-id", default=None, help="撤销单号（幂等键，重试不重复写入变更流水）")
+    p_rel.add_argument("--replacement", default=None, help="撤销当前生效版时指定的替代版本号")
+    p_rel.add_argument("--reason", default="mislisted_compliant_reagent", help="撤销原因")
+    p_rel.add_argument("--operator", default="lab-safety-committee", help="撤销操作人")
+    p_rel.add_argument("--revocations", action="store_true", help="列出词典撤销变更流水")
     p_rel.add_argument("--list", action="store_true", help="列出全部已发布词典版本")
 
     p_res = sub.add_parser("resolve", help="在当前激活词典下解析并改写单条化学试剂查询")
@@ -210,6 +216,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_aud = sub.add_parser("audit", help="核验审计哈希链、查询禁搜拦截单或原子导出 JSON 审计包")
     p_aud.add_argument("--version", default=None, help="按词典版本号过滤台账与拦截单")
     p_aud.add_argument("--export", default=None, help="可选原子导出 JSON 文件路径")
+    p_aud.add_argument("--review-ticket", default=None, help="登记复核状态的拦截单号")
+    p_aud.add_argument("--review-status", default=None, help="复核状态：CONFIRMED_COMPLIANT/SPEC_UNVERIFIED/CONFIRMED_VIOLATION/PENDING_REVIEW")
+    p_aud.add_argument("--reviewer", default="qa-reviewer", help="复核人标识")
+    p_aud.add_argument("--review-note", default="", help="复核备注")
     return parser
 
 
@@ -245,6 +255,29 @@ def main(argv: Sequence[str] | None = None) -> int:
                 receipt = app.releases.rollback_version(reason="cli_rollback")
                 print(json.dumps(receipt.to_dict(), ensure_ascii=False, indent=2))
                 return 0
+            if args.revoke:
+                if not args.revocation_id:
+                    print("error: --revoke requires --revocation-id", file=sys.stderr)
+                    return 2
+                receipt = app.ledger.revoke_lexicon(
+                    version=args.revoke,
+                    revocation_id=args.revocation_id,
+                    reason=args.reason,
+                    operator=args.operator,
+                    replacement_version=args.replacement,
+                )
+                print(json.dumps(receipt.to_dict(), ensure_ascii=False, indent=2))
+                return 0
+            if args.revocations:
+                items = app.ledger.list_revocations()
+                print(
+                    json.dumps(
+                        {"count": len(items), "revocations": [r.to_dict() for r in items]},
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+                return 0
             releases = app.releases.list_releases()
             print(
                 json.dumps(
@@ -277,6 +310,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "audit":
+            if args.review_ticket:
+                if not args.review_status:
+                    print("error: --review-ticket requires --review-status", file=sys.stderr)
+                    return 2
+                ticket = app.ledger.review_block_ticket(
+                    ticket_id=args.review_ticket,
+                    review_status=args.review_status,
+                    reviewer=args.reviewer,
+                    review_note=args.review_note,
+                )
+                print(json.dumps(ticket.to_dict(), ensure_ascii=False, indent=2))
+                return 0
             summary = app.ledger.get_summary().to_dict()
             chain = app.ledger.verify_integrity_chain().to_dict()
             tickets = [t.to_dict() for t in app.ledger.list_block_tickets(lexicon_version=args.version)]

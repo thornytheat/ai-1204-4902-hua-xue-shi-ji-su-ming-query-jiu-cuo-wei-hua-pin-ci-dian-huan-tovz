@@ -14,9 +14,11 @@ from .contracts import (
     AuditExportManifest,
     ChainVerificationResult,
     LedgerAuditSummary,
+    LexiconRevocationReceipt,
     PrecursorBlockTicket,
     RewriteLedgerEntry,
 )
+from .lexicon_revocation_store import LexiconRevocationStore
 
 
 class ChemicalRewriteLedgerService:
@@ -25,6 +27,7 @@ class ChemicalRewriteLedgerService:
     def __init__(self, db: ReagentVaultDB) -> None:
         self.db = db
         self._store = AuditLedgerStore(db)
+        self._revocations = LexiconRevocationStore(db)
 
     def record_execution(
         self,
@@ -86,3 +89,46 @@ class ChemicalRewriteLedgerService:
         for ticket in self._store.list_tickets(limit=100000):
             counts[ticket.lexicon_version] = counts.get(ticket.lexicon_version, 0) + 1
         return counts
+
+    def review_block_ticket(
+        self,
+        ticket_id: str,
+        review_status: str,
+        reviewer: str,
+        review_note: str = "",
+    ) -> PrecursorBlockTicket:
+        """登记拦截单复核状态，作为撤销时放行/挂起裁定的输入。"""
+        return self._store.update_ticket_review(
+            ticket_id=ticket_id,
+            review_status=review_status,
+            reviewer=reviewer,
+            review_note=review_note,
+        )
+
+    def revoke_lexicon(
+        self,
+        version: str,
+        revocation_id: str,
+        reason: str = "mislisted_compliant_reagent",
+        operator: str = "lab-safety-committee",
+        replacement_version: str | None = None,
+    ) -> LexiconRevocationReceipt:
+        """撤销误列合规试剂的词典版本，回执标清其历史拦截单逐单去向。
+
+        同一撤销单号重试幂等返回原回执，不重复写入变更流水。
+        """
+        return self._revocations.revoke_release(
+            version=version,
+            revocation_id=revocation_id,
+            reason=reason,
+            operator=operator,
+            replacement_version=replacement_version,
+        )
+
+    def get_revocation(self, revocation_id: str) -> LexiconRevocationReceipt | None:
+        """按撤销单号查询撤销回执。"""
+        return self._revocations.get_revocation(revocation_id)
+
+    def list_revocations(self, version: str | None = None) -> list[LexiconRevocationReceipt]:
+        """列出词典撤销变更流水。"""
+        return self._revocations.list_revocations(version=version)
